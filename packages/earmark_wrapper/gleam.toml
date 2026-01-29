@@ -1,0 +1,6 @@
+name = "earmark_wrapper"
+version = "1.0.0"
+
+[dependencies]
+earmark = ">= 1.4.48 and < 2.0.0"
+gleam_stdlib = ">= 0.44.0 and < 2.0.0"

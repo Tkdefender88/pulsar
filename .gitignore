@@ -1,0 +1,7 @@
+*.beam
+*.ez
+build/**
+packages/earmark_wrapper/build/**
+erl_crash.dump
+
+__pycache__/
