@@ -1,8 +1,16 @@
-import gleam/io
-import gleam/string
-import earmark_wrapper as em
-import glint
+import app/context.{Context}
+import app/converter/converter
+import app/static_directory.{copy_contents, static_directory}
+import app/web/router
 import argv
+import gleam/erlang/process
+import gleam/io
+import gleam/result
+import gleam/string
+import glint
+import mist
+import wisp
+import wisp/wisp_mist
 
 fn hello() -> glint.Command(Nil) {
   use <- glint.command_help("Prints Hello!")
@@ -19,19 +27,38 @@ fn hello() -> glint.Command(Nil) {
 fn serve() -> glint.Command(Nil) {
   use <- glint.command_help("Serves the static site")
   use _, _, _ <- glint.command()
-  io.println("Serving...")
+
+  let secret_key_base = wisp.random_string(64)
+  let ctx = Context(static_dir: static_directory())
+  let handler = router.handle_request(_, ctx)
+
+  let assert Ok(_) =
+    wisp_mist.handler(handler, secret_key_base)
+    |> mist.new()
+    |> mist.port(8181)
+    |> mist.start
+
+  process.sleep_forever()
 }
 
 fn build() -> glint.Command(Nil) {
   use <- glint.command_help("Builds the static site from markdown")
   use _, _, _ <- glint.command()
-
-  case em.as_html("# Hello, world!") {
-    em.Ok(html, _) -> io.println(html)
-    em.Error(errors) -> io.println("Error: " <> errors |> string.join(", "))
+  case build_site() {
+    Ok(_) -> io.println("Build complete!")
+    Error(err) -> io.println("Build failed: " <> err)
   }
+}
 
-  io.println("Building...")
+fn build_site() -> Result(Nil, String) {
+  use _ <- result.try(
+    copy_contents("./static", "./public")
+    |> result.map_error(fn(err) {
+      "failed to copy contents" <> string.inspect(err)
+    }),
+  )
+  use _ <- result.try(converter.build_static_site("./content", "./public"))
+  Ok(Nil)
 }
 
 pub fn main() -> Nil {
@@ -43,4 +70,3 @@ pub fn main() -> Nil {
   |> glint.add(at: ["build"], do: build())
   |> glint.run(argv.load().arguments)
 }
-
