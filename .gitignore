@@ -3,5 +3,6 @@
 build/**
 packages/earmark_wrapper/build/**
 erl_crash.dump
+public/**
 
 __pycache__/
